@@ -94,13 +94,13 @@ _lstsq(A, b) = _solve(A' * A, A' * b)
 @testset "Okubo algebra" begin
     # ---------------- what okubo.py itself checks -----------------
     @testset "Python demo checks" begin
-        @test MU ≈ 0.5 + 0.28867513459481287im
+        @test RealOkuboAlgebras.MU ≈ 0.5 + 0.28867513459481287im
         @test all((okubo_norm(Float64.(1:8 .== i))) ≈ (1/3) for i in 1:8)
         x = [1, 0, 0, 0, 0, 0, 0, 0]; y = [0, 1, 0, 0, 0, 0, 0, 0]
         @test multiply(x, y) ≈ [0, 0, -1/sqrt(3), 0, 0, 0, 0, 0]
         @test composition_holds(x, y)
         @test is_flexible(x, y)
-        @test all(_tr(B * C) ≈ 2 * (i == j) for (i, B) in enumerate(BASIS), (j, C) in enumerate(BASIS))
+        @test all(_tr(B * C) ≈ 2 * (i == j) for (i, B) in enumerate(OKUBO_BASIS), (j, C) in enumerate(OKUBO_BASIS))
     end
 
     # ---------------- floating point, NF random pairs -----------------
@@ -118,7 +118,7 @@ _lstsq(A, b) = _solve(A' * A, A' * b)
             e_ok2 = max(e_ok2, mx(b - nx * y) / (nx * mx(y)))
             # raw product matrix is Hermitian and traceless (so from_matrix loses nothing)
             X, Y = to_matrix(x), to_matrix(y)
-            P = MU * X * Y + NU * Y * X - _tr(X * Y) / 3 * I3
+            P = RealOkuboAlgebras.MU * X * Y + RealOkuboAlgebras.NU * Y * X - _tr(X * Y) / 3 * I3
             e_herm = max(e_herm, mx(P - P') / mx(P)); e_tr = max(e_tr, abs(_tr(P)) / mx(P))
             nfalse += !composition_holds(x, y) + !is_flexible(x, y)
         end

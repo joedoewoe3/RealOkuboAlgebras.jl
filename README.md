@@ -1,5 +1,7 @@
 # RealOkuboAlgebras.jl
 
+[![CI](https://github.com/joedoewoe3/RealOkuboAlgebras.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/joedoewoe3/RealOkuboAlgebras.jl/actions/workflows/CI.yml)
+
 The Okubo algebra over the real numbers, in pure Julia with no dependencies beyond `Base`.
 
 Over ℝ there are exactly two Okubo algebras up to isomorphism: the **compact** one
@@ -13,7 +15,7 @@ It deliberately does not treat the general case over ℂ or other fields.
 The compact real Okubo algebra is the 8-dimensional space of 3×3 traceless Hermitian
 matrices with the product
 
-```exi
+```
 X * Y = μ XY + ν YX - (1/3) Tr(XY) I,    μ = (3 + i√3)/6,  ν = conj(μ)
 ```
 

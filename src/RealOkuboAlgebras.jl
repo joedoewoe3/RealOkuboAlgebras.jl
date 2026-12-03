@@ -18,21 +18,21 @@ on `LinearAlgebra` or any other package.  Small internal helpers `_tr` and
 `_eye` stand in for `LinearAlgebra.tr` and `I`.
 
 Conventions kept from the earlier `okubo.py` / `okubo.jl` sources:
-  * same function names (`multiply`, `norm`, `is_flexible`, `composition_holds`, …);
-  * `norm(c) = real(Tr(X²))/6`; `from_matrix` takes the real part of Tr(M λᵢ)/2;
+  * same function names (`multiply`, `okubo_norm`, `is_flexible`, `composition_holds`, …);
+  * `okubo_norm(c) = real(Tr(X²))/6`; `from_matrix` takes the real part of Tr(M λᵢ)/2;
   * tolerances follow NumPy's `allclose`/`isclose` (atol as in the Python, rtol = 1e-5);
   * Julia is 1-based: the structure-constant table is stored as
     `table[i, j, k]` = coefficient of eₖ in eᵢ * eⱼ.
 
 Every function is generic in the scalar type, and the type `Q3` gives exact
 arithmetic in ℚ(i, √3), so identities can be checked with zero rounding error.
-`norm` is deliberately NOT exported, so a later `using LinearAlgebra` in the
-same session cannot clash with `LinearAlgebra.norm`; use `okubo_norm` or
-`RealOkuboAlgebras.norm`.
+The norm is named `okubo_norm` (not `norm`), so a later `using LinearAlgebra`
+in the same session cannot clash with `LinearAlgebra.norm`.
+
 """
 module RealOkuboAlgebras
 
-export gell_mann_matrices, BASIS, MU, NU, to_matrix, from_matrix, multiply, okubo_norm,
+export gell_mann_matrices, OKUBO_BASIS, to_matrix, from_matrix, multiply, okubo_norm,
        is_flexible, composition_holds, basis_multiplication_table, Q3, exact_vector, polar
 
 # ----------------------------------------------------------------------------
@@ -138,14 +138,14 @@ function gell_mann_matrices(::Type{T}=ComplexF64) where {T}
     return [l1, l2, l3, l4, l5, l6, l7, l8]
 end
 
-const BASIS = gell_mann_matrices(ComplexF64)
+const OKUBO_BASIS = gell_mann_matrices(ComplexF64)
 const MU = _mu(ComplexF64)
 const NU = conj(MU)
 const BASIS_EXACT = gell_mann_matrices(Q3)
 const MU_EXACT = _mu(Q3)
 const NU_EXACT = conj(MU_EXACT)
 
-_basis(::Type{ComplexF64}) = BASIS
+_basis(::Type{ComplexF64}) = OKUBO_BASIS
 _basis(::Type{Q3}) = BASIS_EXACT
 _munu(::Type{ComplexF64}) = (MU, NU)
 _munu(::Type{Q3}) = (MU_EXACT, NU_EXACT)
