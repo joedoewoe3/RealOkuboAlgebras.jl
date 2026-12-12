@@ -8,7 +8,7 @@ Over ℝ there are exactly two Okubo algebras up to isomorphism: the **compact**
 (the pseudo-octonions) and the **split** one. This package is about those two real forms.
 It deliberately does not treat the general case over ℂ or other fields.
 
-> **Current status (v0.1.0):** only the compact form is implemented. The split form is planned.
+> **Current status (v0.2.0):** only the compact form is implemented. The split form is planned.
 
 ## What it is
 
@@ -50,6 +50,27 @@ arithmetic in ℚ(i, √3), where √3 is kept symbolically, so identities can b
 ```julia
 okubo_norm(exact_vector(1:8 .== 8)) == Q3(1//3)   # true, exactly
 ```
+
+## `CompactOkubo{T}`: elements as a type
+
+`CompactOkubo{T}` wraps a 3×3 traceless Hermitian matrix, with `T = Q3` (exact) or
+`ComplexF64`. Then `*` is the Okubo product, and because the compact algebra is a
+division algebra, `\` and `/` solve `a*x == b` and `x*a == b`:
+
+```julia
+a = CompactOkubo(exact_vector([1, 2, 0, 0, 0, 0, 0, 3]))   # 8 Gell-Mann coordinates
+b = CompactOkubo(exact_vector([0, 1, 5, 0, 1, 0, 0, 1]))
+typeof(a)                      # CompactOkubo{Q3}
+
+okubo_norm(a) == Q3(14//3)     # true, exactly 14/3
+x = a \ b                      # (b*a)/N(a):  solves a * x == b
+a * x == b                     # true, exactly
+(b / a) * a == b               # b / a = (a*b)/N(a): solves x * a == b
+```
+
+There is deliberately no `inv` and no `^`: the algebra has no identity element, and it is
+not power-associative (`x^2 * x^2 != x * (x * x^2)`), so both throw an `ArgumentError`
+instead of returning something misleading. `Q3` is a field, so it also supports `/` and `inv`.
 
 ## Design choices
 

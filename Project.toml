@@ -1,7 +1,7 @@
 name = "RealOkuboAlgebras"
 uuid = "46cd6d51-0ffc-4f3e-8453-51dcdd0505cd"
 authors = ["Joseph Smock"]
-version = "0.1.0"
+version = "0.2.0"
 
 [compat]
 julia = "1.10"
