@@ -8,7 +8,7 @@ Over ℝ there are exactly two Okubo algebras up to isomorphism: the **compact**
 (the pseudo-octonions) and the **split** one. This package is about those two real forms.
 It deliberately does not treat the general case over ℂ or other fields.
 
-> **Current status (v0.2.0):** only the compact form is implemented. The split form is planned.
+> **Current status (v0.2.1):** only the compact form is implemented. The split form is planned.
 
 ## What it is
 
