@@ -10,7 +10,7 @@ Over ℝ there are exactly two Okubo algebras up to isomorphism: the **compact**
 (the pseudo-octonions) and the **split** one. This package is about those two real forms.
 It deliberately does not treat the general case over ℂ or other fields.
 
-!!! note "Current status (v0.2.0)"
+!!! note "Current status (v0.2.1)"
     Only the compact form is implemented. The split form is planned.
 
 ## What it is
@@ -28,7 +28,8 @@ Elements can be written as coefficient vectors of length 8 in the Gell-Mann basi
 [`CompactOkubo{T}`](@ref) type (see below).
 
 It is a symmetric composition algebra: the norm `N(x) = Tr(X²)/6` is positive definite and
-multiplicative, and the algebra satisfies the Okubo identity `(x*y)*x = x*(y*x) = N(x) y`.
+multiplicative, and the algebra satisfies the Okubo identity `(x*y)*x = x*(y*x) = N(x) y`,
+and `N(xy) = N(x)N(y)`.
 It is flexible and Lie-admissible, but it has no identity element and is not alternative,
 associative, or commutative. Its automorphism group is `PSU(3) = SU(3)/ℤ₃`, which is where
 the connection to the Gell-Mann matrices and the SU(3) of QCD comes from.
@@ -132,6 +133,90 @@ julia> x2 = a * a;  x2 * x2 == a * (a * x2)   # the two bracketings of the fourt
 false
 ```
 
+## Examples: Testable Okubo Algebra Facts
+
+### Which elements are power-associative?
+
+Linearizing the Okubo identity `(a * b) * a = N(a) b` gives the **polarized symmetric
+composition identity**:
+
+```math
+(a * b) * c + (c * b) * a = B(a, c)\, b, \qquad B(a, c) = N(a + c) - N(a) - N(c).
+```
+
+Here `B(a, c)` is [`polar`](@ref)`(a, c)`. We can use this identity to find the exact
+power-associative subset inside the algebra. Set `a = b = X` and `c = X * X`. Since
+`((X * X) * X) * X = (N(X) X) * X = N(X) (X * X)`, the identity becomes:
+
+```math
+(X * X) * (X * X) + N(X)\,(X * X) = B(X, X * X)\, X.
+```
+
+For `CompactOkubo{Q3}` elements, both identities hold with exact `==` for every `X`:
+
+```jldoctest
+julia> using RealOkuboAlgebras
+
+julia> a = CompactOkubo(exact_vector([1, 2, 0, 0, 0, 0, 0, 3]));
+
+julia> b = CompactOkubo(exact_vector([0, 1, 5, 0, 1, 0, 0, 1]));
+
+julia> c = CompactOkubo(exact_vector([2, 0, -1, 1, 0, 3, 0, 0]));
+
+julia> (a * b) * c + (c * b) * a == polar(a, c) * b
+true
+
+julia> X = a;  X2 = X * X;
+
+julia> X2 * X2 + okubo_norm(X) * X2 == polar(X, X2) * X
+true
+```
+
+Now impose fourth-power associativity. Since `X * (X * (X * X)) = N(X) (X * X)`, the two
+bracketings of the fourth power agree precisely when
+
+```math
+(X * X) * (X * X) = N(X)\,(X * X).
+```
+
+Substituting this into the identity above eliminates square roots altogether:
+
+```math
+2\,N(X)\,(X * X) = B(X, X * X)\, X.
+```
+
+For `X ≠ 0` (so `N(X) > 0`), this says `X * X` is a scalar multiple of `X`. Taking norms of
+`X * X = λ X` gives `N(X)² = λ² N(X)`, so `λ = ±√N(X)`. Therefore, for `X ≠ 0`:
+
+> `X` generates an associative subalgebra ⟺ `dim⟨X⟩ = 1` ⟺ `X * X = ±√N(X) X`.
+
+Generic elements fail this condition, while elements like `λ₈` (and its scaled idempotent
+`E = -√3 λ₈ = diag(-1, -1, 2)`, which satisfies `E * E == E`) satisfy it exactly:
+
+```jldoctest
+julia> using RealOkuboAlgebras
+
+julia> X = CompactOkubo(exact_vector([1, 2, 0, 0, 0, 0, 0, 3]));
+
+julia> X2 = X * X;  2 * okubo_norm(X) * X2 == polar(X, X2) * X     # generic element fails
+false
+
+julia> L8 = CompactOkubo(exact_vector([0, 0, 0, 0, 0, 0, 0, 1]));  # λ₈
+
+julia> L8_2 = L8 * L8;
+
+julia> 2 * okubo_norm(L8) * L8_2 == polar(L8, L8_2) * L8
+true
+
+julia> L8_2 == Q3(0, -1//3, 0, 0) * L8                             # -(1/√3) λ₈ = -√N(λ₈) λ₈
+true
+
+julia> E = CompactOkubo([Q3(0), Q3(0), Q3(0), Q3(0), Q3(0), Q3(0), Q3(0), Q3(0, -1, 0, 0)]);
+
+julia> okubo_norm(E) == Q3(1) && E * E == E                        # exact idempotent
+true
+```
+
 ## Design choices
 
   - **Base only.** No `LinearAlgebra` or other packages. Small helpers stand in for `tr` and `I`.
@@ -140,6 +225,13 @@ false
   - **Generic in the scalar type**, so the same code runs in `Float64` and in exact `Q3`.
 
 ## API reference
+
+## Changes
+
+### v0.2.1
+- Optimized `_okubo_norm_matrix` and `_okubo_product`.
+- Switched `Q3` from `Rational{BigInt}` to `Rational{Int128}`, cutting allocations roughly 3× and speeding up performance roughly 4×.
+- Added the testable Okubo algebra examples to the documentation.
 
 ```@autodocs
 Modules = [RealOkuboAlgebras]

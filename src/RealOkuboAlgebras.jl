@@ -61,15 +61,15 @@ end
 """
     Q3(a, b, c, d)
 
-Exact number `a + b√3 + i(c + d√3)` with `Rational{BigInt}` parts.
+Exact number `a + b√3 + i(c + d√3)` with `Rational{Int128}` parts.
 Supports `+ - * /`, `inv`, `conj`, `real`, `imag`, `==`, and conversion to `ComplexF64`.
 Division is exact: it is a field.
 """
 struct Q3 <: Number
-    a::Rational{BigInt}
-    b::Rational{BigInt}
-    c::Rational{BigInt}
-    d::Rational{BigInt}
+    a::Rational{Int128}
+    b::Rational{Int128}
+    c::Rational{Int128}
+    d::Rational{Int128}
 end
 Q3(a::Real) = Q3(a, 0, 0, 0)
 Q3(x::Q3) = x
@@ -204,14 +204,18 @@ end
 # `CompactOkubo`): X * Y = μ XY + ν YX - (1/3) Tr(XY) I.
 function _okubo_product(X::AbstractMatrix{T}, Y::AbstractMatrix{T}) where {T}
     μ, ν = _munu(T)
-    t = _tr(X * Y)
+    XY = X * Y
+    t = _tr(XY)
     third = T === Q3 ? Q3(1 // 3) : 1.0 / 3
-    return μ * (X * Y) + ν * (Y * X) - third * t * _eye(T, 3)
+    return μ * XY + ν * (Y * X) - third * t * _eye(T, 3)
 end
 
 # N(X) = Re Tr(X²) / 6, exact (a `Q3`) when the matrix is over `Q3`.
 function _okubo_norm_matrix(X::AbstractMatrix{T}) where {T}
-    return T === Q3 ? real(_tr(X * X)) * Q3(1 // 6) : real(_tr(X * X)) / 6.0
+    diag_sum = X[1,1] * X[1,1] + X[2,2] * X[2,2] + X[3,3] * X[3,3]
+    off_sum  = X[1,2] * X[2,1] + X[1,3] * X[3,1] + X[2,3] * X[3,2]
+    trX2 = diag_sum + off_sum + off_sum
+    return T === Q3 ? real(trX2) * Q3(1 // 6) : real(trX2) / 6.0
 end
 
 """
