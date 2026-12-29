@@ -55,8 +55,9 @@ sqrt3q = Q3(0, 1, 0, 0)
         @test RealOkuboAlgebras._gell_mann_coords_tuple(RealOkuboAlgebras._gell_mann_tuple(Q3, cq)) == cq
     end
     c = randq()
-    alloc_split_rt(c) = RealOkuboAlgebras._split_gell_mann_coords_tuple(RealOkuboAlgebras._split_gell_mann_tuple(Q3, c))
-    alloc_split_rt(c); @test (@allocated alloc_split_rt(c)) == 0
+    alloc_split_rt(c) = @allocated RealOkuboAlgebras._split_gell_mann_coords_tuple(
+                        RealOkuboAlgebras._split_gell_mann_tuple(Q3, c))
+alloc_split_rt(c); @test alloc_split_rt(c) == 0
 end
 
 # ---------------------------------------------------------------- allocations
