@@ -61,6 +61,10 @@ alloc_split_rt(c); @test alloc_split_rt(c) == 0
 end
 
 # ---------------------------------------------------------------- allocations
+function _measure_alloc(f, x, y)
+    f(x, y); f(x, y)
+    return @allocated f(x, y)
+end
 @testset "zero allocations" begin
     for A in (CompactOkubo, SplitOkubo), coords in (randq, randc)
         x = A(coords()); y = A(coords())
@@ -70,8 +74,7 @@ end
                "scalar *" => _op_scale, "x.data" => _op_data,
                 "\\" => _op_ldiv, "/" => _op_rdiv)
         for (name, f) in ops
-            f(x, y); f(x, y)
-            a = @allocated f(x, y)
+            a = _measure_alloc(f, x, y)
             println(rpad(string(typeof(x)), 28), " ", rpad(name, 18), " allocated = ", a)
             @test a == 0
         end
