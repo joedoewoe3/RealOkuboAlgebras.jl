@@ -10,8 +10,11 @@ Over ℝ there are exactly two Okubo algebras up to isomorphism: the **compact**
 (the pseudo-octonions) and the **split** one. This package is about those two real forms.
 It deliberately does not treat the general case over ℂ or other fields.
 
-!!! note "Current status (v0.2.1)"
-    Only the compact form is implemented. The split form is planned.
+!!! note "Current status (v0.3.0)"
+    Both real forms are implemented, as [`CompactOkubo{T}`](@ref) and [`SplitOkubo{T}`](@ref).
+    Elements are now these types rather than bare coefficient vectors, so code written for
+    v0.2.x that passed vectors to [`okubo_norm`](@ref) or used `multiply` needs to wrap its
+    vectors in `CompactOkubo(...)` and use `*` for the product.
 
 ## What it is
 
@@ -23,9 +26,9 @@ X * Y = \mu\, XY + \nu\, YX - \tfrac{1}{3}\operatorname{Tr}(XY)\, I,
 \qquad \mu = \tfrac{3 + i\sqrt{3}}{6},\quad \nu = \overline{\mu}.
 ```
 
-Elements can be written as coefficient vectors of length 8 in the Gell-Mann basis
-λ₁, …, λ₈, or stored as their 3×3 traceless Hermitian matrix in the
-[`CompactOkubo{T}`](@ref) type (see below).
+Elements are stored as their 3×3 traceless Hermitian matrix in the
+[`CompactOkubo{T}`](@ref) type, and can be built from 8 coefficients in the Gell-Mann basis
+λ₁, …, λ₈ (see below).
 
 It is a symmetric composition algebra: the norm `N(x) = Tr(X²)/6` is positive definite and
 multiplicative, and the algebra satisfies the Okubo identity `(x*y)*x = x*(y*x) = N(x) y`,
@@ -33,6 +36,10 @@ and `N(xy) = N(x)N(y)`.
 It is flexible and Lie-admissible, but it has no identity element and is not alternative,
 associative, or commutative. Its automorphism group is `PSU(3) = SU(3)/ℤ₃`, which is where
 the connection to the Gell-Mann matrices and the SU(3) of QCD comes from.
+
+The split form uses the same product on the 3×3 traceless J-Hermitian matrices
+(`X† = J X J`, with `J = diag(1, 1, −1)`), stored in [`SplitOkubo{T}`](@ref). Its norm has
+signature (4, 4), so it has isotropic elements and zero divisors.
 
 ## Installation
 
@@ -46,9 +53,9 @@ Pkg.add("RealOkuboAlgebras")
 ```jldoctest
 julia> using RealOkuboAlgebras
 
-julia> x = Float64.(1:8 .== 1);        # λ₁
+julia> x = CompactOkubo(1, 0, 0, 0, 0, 0, 0, 0);   # λ₁, from 8 Gell-Mann coordinates
 
-julia> y = Float64.(1:8 .== 2);        # λ₂
+julia> y = CompactOkubo(0, 1, 0, 0, 0, 0, 0, 0);   # λ₂
 
 julia> okubo_norm(x)
 0.3333333333333333
@@ -60,7 +67,7 @@ julia> is_flexible(x, y)              # (xy)x == x(yx), within tolerance
 true
 ```
 
-Other functions: [`multiply`](@ref) gives the product in the Okubo algebra,
+Other functions: `*` is the product in the Okubo algebra,
 [`polar`](@ref) is the polar form `N(x+y) - N(x) - N(y) = Tr(XY)/3`, and
 [`to_matrix`](@ref) / [`from_matrix`](@ref) convert between coefficient vectors and
 3×3 traceless Hermitian matrices.
@@ -73,7 +80,7 @@ arithmetic in ℚ(i, √3), where √3 is kept symbolically, so identities can b
 ```jldoctest
 julia> using RealOkuboAlgebras
 
-julia> okubo_norm(exact_vector(1:8 .== 8)) == Q3(1//3)
+julia> okubo_norm(CompactOkubo{Q3}(exact_vector(1:8 .== 8))) == Q3(1//3)
 true
 ```
 
@@ -81,7 +88,8 @@ true
 
 [`CompactOkubo{T}`](@ref) stores an element as its 3×3 traceless Hermitian matrix, with
 `T = Q3` (exact) or `T = ComplexF64`. On this type, `*` is the Okubo product, and
-[`okubo_coordinates`](@ref) gives back the 8 Gell-Mann coordinates. Because the compact
+[`okubo_coordinates`](@ref) gives back the 8 Gell-Mann coordinates as an `NTuple{8}`
+(use `collect(...)` if you want a vector). Because the compact
 algebra is a division algebra, `\` and `/` solve `a * x == b` and `x * a == b`:
 
 ```math
@@ -131,6 +139,125 @@ true
 
 julia> x2 = a * a;  x2 * x2 == a * (a * x2)   # the two bracketings of the fourth power differ
 false
+```
+
+## `SplitOkubo{T}`: the split real form
+
+[`SplitOkubo{T}`](@ref) stores an element of the split real Okubo algebra as its 3×3 traceless
+J-Hermitian matrix (`X† = J X J`, with `J = diag(1, 1, −1)`), with `T = Q3` or `T = ComplexF64`.
+It is constructed like [`CompactOkubo{T}`](@ref), from 8 real coordinates, but in the basis
+λ₁, λ₂, λ₃, iλ₄, iλ₅, iλ₆, iλ₇, λ₈, and it uses the same Okubo product.
+
+The norm `N(X) = Tr(X²)/6` is `+1/3` on λ₁, λ₂, λ₃ and λ₈, and `−1/3` on iλ₄, …, iλ₇, so it
+is indefinite, with signature (4, 4). Because of that, the split form has **isotropic**
+elements (`x ≠ 0` with `N(x) = 0`) and **zero divisors** (nonzero `x`, `y` with `x * y = 0`),
+neither of which the compact form has. Division `a \ b` and `b / a` still solves `a * x == b`
+and `x * a == b` whenever `N(a) ≠ 0`, including when `N(a) < 0`; otherwise it throws a
+`DivideError`.
+
+```jldoctest
+julia> using RealOkuboAlgebras
+
+julia> r = Q3(0, 1, 0, 0);                     # √3
+
+julia> x = SplitOkubo{Q3}(1, 0, 0, 1, 0, 0, 0, 0)    # λ₁ + iλ₄
+SplitOkubo{Q3}([1, 0, 0, 1, 0, 0, 0, 0])
+
+julia> [okubo_norm(SplitOkubo{Q3}(ntuple(k -> k == j ? 1 : 0, 8))) == Q3(j in (4, 5, 6, 7) ? -1//3 : 1//3) for j in 1:8]
+8-element Vector{Bool}:
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+
+julia> okubo_norm(x) == Q3(0)                  # 1/3 + (−1/3)
+true
+
+julia> is_isotropic(x)
+true
+```
+
+The zero-divisor pair, and division by an isotropic element:
+
+```jldoctest
+julia> using RealOkuboAlgebras
+
+julia> r = Q3(0, 1, 0, 0);
+
+julia> x = SplitOkubo{Q3}(1, 0, 0, 1, 0, 0, 0, 0);
+
+julia> y = SplitOkubo{Q3}(-Q3(1//2), r/2, 0, 1, 0, 0, 0, 0)
+SplitOkubo{Q3}([-1//2, (1//2)√3, 0, 1, 0, 0, 0, 0])
+
+julia> y * x == zero(x)                       # two nonzero elements, product zero
+true
+
+julia> is_zero_divisor_pair(y, x)
+true
+
+julia> try x \ y catch e; e isa DivideError end
+true
+
+julia> try y / x catch e; e isa DivideError end
+true
+
+julia> a = SplitOkubo{Q3}(0, 0, 0, 1, 0, 0, 0, 0);   # iλ₄, N(a) = −1/3 < 0
+
+julia> b = SplitOkubo{Q3}(1, 2, 0, 0, 1, 0, 0, 3);
+
+julia> a * (a \ b) == b && (b / a) * a == b   # division works for negative norms too
+true
+```
+
+## `AbstractRealOkubo{T}` and the bits-type design
+
+[`CompactOkubo{T}`](@ref) and [`SplitOkubo{T}`](@ref) share the abstract supertype
+[`AbstractRealOkubo{T}`](@ref). Both store their 3×3 matrix as a column-major `NTuple{9,T}`
+in the field `data`, so `Q3`, `CompactOkubo{Q3}`, `SplitOkubo{Q3}` and their `ComplexF64`
+versions are immutable bits types, and the product, norm, polar form, division and
+[`okubo_coordinates`](@ref) allocate nothing. `X.matrix` builds a fresh `Matrix{T}` copy when
+one is wanted.
+
+```jldoctest
+julia> using RealOkuboAlgebras
+
+julia> CompactOkubo{Q3} <: AbstractRealOkubo{Q3}, SplitOkubo{Q3} <: AbstractRealOkubo{Q3}
+(true, true)
+
+julia> isbitstype(Q3), isbitstype(CompactOkubo{Q3}), isbitstype(SplitOkubo{Q3})
+(true, true, true)
+
+julia> typeof(okubo_coordinates(CompactOkubo{Q3}(1, 2, 0, 0, 0, 0, 0, 3)))
+NTuple{8, Q3}
+```
+
+## Identity checks
+
+The algebraic checks live together in `IdentitiesCheck.jl` and dispatch on
+[`AbstractRealOkubo`](@ref), so they work for both forms: [`composition_holds`](@ref),
+[`okubo_identity_holds`](@ref), [`polarized_identity_holds`](@ref), [`is_flexible`](@ref),
+[`is_bilinear_symmetric`](@ref), [`is_symmetric_composition`](@ref),
+[`is_lie_admissible`](@ref), [`is_power_associative`](@ref), [`is_idempotent`](@ref), the
+witnesses [`is_noncommutative`](@ref), [`is_nonassociative`](@ref) and
+[`is_nonalternative`](@ref), and, mainly for the split form, [`is_isotropic`](@ref) and
+[`is_zero_divisor_pair`](@ref). They compare exactly for `Q3` and within a tolerance for
+`ComplexF64`.
+
+```jldoctest
+julia> using RealOkuboAlgebras
+
+julia> a = SplitOkubo{Q3}(1, 2, 0, 0, 1, 0, 0, 3);
+
+julia> b = SplitOkubo{Q3}(0, 1, 5, 0, 1, 0, 0, 1);
+
+julia> c = SplitOkubo{Q3}(2, 0, -1, 1, 0, 3, 0, 0);
+
+julia> composition_holds(a, b), is_flexible(a, b), is_lie_admissible(a, b, c)
+(true, true, true)
 ```
 
 ## Examples: Testable Okubo Algebra Facts
@@ -222,11 +349,19 @@ true
   - **Base only.** No `LinearAlgebra` or other packages. Small helpers stand in for `tr` and `I`.
   - **`okubo_norm`, not `norm`.** This avoids clashing with `LinearAlgebra.norm`. The Okubo
     norm is defined algebraically (`Tr(X²)/6`), not as a matrix or vector norm.
-  - **Generic in the scalar type**, so the same code runs in `Float64` and in exact `Q3`.
+  - **Generic in the scalar type**, so the same code runs in `ComplexF64` and in exact `Q3`.
+  - **Bits types.** Elements are immutable `NTuple{9,T}` values, so arithmetic allocates nothing.
 
 ## API reference
 
 ## Changes
+
+### v0.3.0
+- Added [`SplitOkubo{T}`](@ref), the split real Okubo algebra, with isotropic elements and zero divisors.
+- Added the [`AbstractRealOkubo{T}`](@ref) supertype of `CompactOkubo{T}` and `SplitOkubo{T}`.
+- Reworked the backend around column-major `NTuple{9,T}` storage, making the element types immutable bits types.
+- Moved the algebraic checks into `IdentitiesCheck.jl`, shared by both forms, and added `is_isotropic` and `is_zero_divisor_pair`.
+- `okubo_coordinates` now returns an `NTuple{8}` instead of a `Vector`, and the old vector-level API (`multiply`, and functions taking coefficient vectors) was removed.
 
 ### v0.2.1
 - Optimized `_okubo_norm_matrix` and `_okubo_product`.
