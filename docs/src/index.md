@@ -10,7 +10,7 @@ Over ℝ there are exactly two Okubo algebras up to isomorphism: the **compact**
 (the pseudo-octonions) and the **split** one. This package is about those two real forms.
 It deliberately does not treat the general case over ℂ or other fields.
 
-!!! note "Current status (v0.3.0)"
+!!! note "Current status (v0.3.1)"
     Both real forms are implemented, as [`CompactOkubo{T}`](@ref) and [`SplitOkubo{T}`](@ref).
     Elements are now these types rather than bare coefficient vectors, so code written for
     v0.2.x that passed vectors to [`okubo_norm`](@ref) or used `multiply` needs to wrap its
@@ -355,6 +355,11 @@ true
 ## API reference
 
 ## Changes
+
+### v0.3.1
+- Made `hash` agree with `isequal` for `Q3`, `CompactOkubo{T}` and `SplitOkubo{T}`, so `Set`, `Dict` keys and `unique` behave correctly.
+- `Q3` values with no √3 part now compare equal to, and hash like, the matching `Integer`, `Rational` or `Complex` number (for example, `Q3(1) == 1` and `hash(Q3(1)) == hash(1)`). `isequal` follows Base's convention for signed zeros, so `isequal(Q3(0), -0.0)` is `false`.
+- For `ComplexF64` elements, `0.0` and `-0.0` entries now hash alike, matching `==`, and `NaN` entries are `isequal` to each other.
 
 ### v0.3.0
 - Added [`SplitOkubo{T}`](@ref), the split real Okubo algebra, with isotropic elements and zero divisors.

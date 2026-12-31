@@ -129,6 +129,7 @@ Base.eltype(::SplitOkubo{T}) where {T} = T
 
 @inline Base.:(==)(X::SplitOkubo{T}, Y::SplitOkubo{T}) where {T} =
     getfield(X, :data) == getfield(Y, :data)
+
 @inline Base.isapprox(X::SplitOkubo{T}, Y::SplitOkubo{T};
                       atol::Real=0, rtol::Real=sqrt(eps(Float64))) where {T} =
     _tisapprox(getfield(X, :data), getfield(Y, :data); atol=atol, rtol=rtol)

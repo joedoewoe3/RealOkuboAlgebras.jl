@@ -65,6 +65,27 @@ end
 @inline Base.:(==)(x::Q3, y::Q3) = x.a == y.a && x.b == y.b && x.c == y.c && x.d == y.d
 @inline Base.iszero(x::Q3)      = iszero(x.a) && iszero(x.b) && iszero(x.c) && iszero(x.d)
 
+
+# Integer, rational, and complex valued keys compare hashes to non √3-valued keys
+function Base.hash(x::Q3, h::UInt)
+    if iszero(x.b) && iszero(x.d)
+        return hash(complex(x.a, x.c), h)
+    end 
+    return hash((x.a, x.b, x.c, x.d), h)
+end
+
+Base.:(==)(x::Q3, y::Real) = iszero(x.b) && iszero(x.c) && iszero(x.d) && x.a == y
+Base.:(==)(y::Real, x::Q3) = x == y
+Base.:(==)(x::Q3, z::Complex) = iszero(x.b) && iszero(x.d) && x.a == real(z) && x.c == imag(z)
+Base.:(==)(z::Complex, x::Q3) = x == z
+
+# Julia Base hashes 0.0 and -0.0 differently and isequal treats them as unequal. Q3 will match this behavior for consistency..
+_negzero(y) = iszero(y) && signbit(y)
+Base.isequal(x::Q3, y::AbstractFloat) = x == y && !_negzero(y)
+Base.isequal(y::AbstractFloat, x::Q3) = isequal(x, y)
+Base.isequal(x::Q3, z::Complex{<:AbstractFloat}) = x == z && !_negzero(real(z)) && !_negzero(imag(z))
+Base.isequal(z::Complex{<:AbstractFloat}, x::Q3) = isequal(x, z)
+
 Base.promote_rule(::Type{Q3}, ::Type{<:Union{Integer,Rational}}) = Q3
 Base.convert(::Type{Q3}, x::Union{Integer,Rational}) = Q3(x)
 Base.convert(::Type{Q3}, z::Complex{<:Union{Integer,Rational}}) = Q3(z)

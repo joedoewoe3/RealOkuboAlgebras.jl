@@ -166,8 +166,10 @@ Base.zero(::CompactOkubo{T}) where {T} = zero(CompactOkubo{T})
 Base.eltype(::Type{CompactOkubo{T}}) where {T} = T
 Base.eltype(::CompactOkubo{T}) where {T} = T
 
-@inline Base.:(==)(X::CompactOkubo{T}, Y::CompactOkubo{T}) where {T} =
+@inline function Base.:(==)(X::CompactOkubo{T}, Y::CompactOkubo{T}) where {T}
     getfield(X, :data) == getfield(Y, :data)
+end
+
 @inline Base.isapprox(X::CompactOkubo{T}, Y::CompactOkubo{T};
                       atol::Real=0, rtol::Real=sqrt(eps(Float64))) where {T} =
     _tisapprox(getfield(X, :data), getfield(Y, :data); atol=atol, rtol=rtol)

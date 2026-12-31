@@ -27,6 +27,74 @@ const Ed = ComplexF64[-1 0 0; 0 -1 0; 0 0 2]
 basis(A, j) = A(ntuple(k -> k == j ? 1 : 0, 8))
 sqrt3q = Q3(0, 1, 0, 0)
 
+@testset "Equal values work as hash keys" begin
+    function check_keys(a, b)
+        @test isequal(a, b)
+        @test hash(a) == hash(b)
+        @test hash(a, UInt(42)) == hash(b, UInt(42))
+        # Avoid converting the keys to a common type before testing them.
+        @test length(unique(Any[a, b])) == 1
+        @test length(Set(Any[a, b])) == 1
+        @test get(Dict{Any,Int}(a => 1), b, 0) == 1
+        @test get(Dict{Any,Int}(b => 1), a, 0) == 1
+    end
+
+    for r in (0, 1, -5, 1//2, -3//7)
+        check_keys(Q3(r), r)
+    end
+    check_keys(Q3(0, 1, 2, 3), Q3(0, 1, 0, 0) + Q3(0, 0, 2, 3))
+    for T in (CompactOkubo, SplitOkubo)
+        x = T{Q3}(1, 0, 0, 0, 0, 0, 0, 0)
+        check_keys(x, T(Matrix(x)))
+        check_keys(okubo_norm(x), okubo_norm(x))
+        z = zero(T{ComplexF64})
+        check_keys(z, -z)
+        y = T{ComplexF64}(1, 0, 0, 0, 0, 0, 0, 0)
+        check_keys(y, -(z - y))
+    end
+end
+@testset "isequal/hash contract across types" begin
+    # Q3 against plain Julia numbers: equal values must hash the same, both directions.
+    plain = Any[0, 1, -2, 1//2, -3//4, 0.0, -0.0, 0.5, -0.75, 1.0, 1 + 2im, 0.5 - 0.75im,
+                complex(0.0, -0.0), complex(-0.0, 1.0), sqrt(3.0)]
+    qs = [Q3(a, 0, c, 0) for a in (0, 1, -2, 1//2, -3//4) for c in (0, 2, -3//4)]
+    append!(qs, [Q3(0, 1, 0, 0), Q3(1, 1, 1, 1)])
+    for q in qs, k in plain
+        @test isequal(q, k) == isequal(k, q)
+        isequal(q, k) && @test hash(q) == hash(k)
+        @test length(Set(Any[q, k])) == (isequal(q, k) ? 1 : 2)
+    end
+    # Spot checks: the cases the grid is built around.
+    @test isequal(Q3(1), 1.0) && isequal(Q3(1, 0, 2, 0), 1 + 2im)
+    @test Q3(0) == -0.0 && isequal(Q3(0), 0.0) && !isequal(Q3(0), -0.0)
+    @test !isequal(Q3(0, 1, 0, 0), sqrt(3.0))    # √3 is exact, the float is not
+
+    for T in (CompactOkubo, SplitOkubo)
+        # NaN: never ==, but isequal to itself and one Set entry.
+        ZZ = T{ComplexF64}([NaN for _ in 1:8])
+        @test ZZ != ZZ
+        @test isequal(ZZ, ZZ) && hash(ZZ) == hash(ZZ)
+        @test length(Set([ZZ, ZZ])) == 1
+
+        # Signed zeros: an element doesn't depend on the sign of a zero entry.
+        z = zero(T{ComplexF64})
+        @test isequal(z, -z) && hash(z) == hash(-z)
+
+        # Different scalar types are different elements.
+        @test !isequal(T{Q3}(1, 2, 3, 4, 5, 6, 7, 8), T{ComplexF64}(1, 2, 3, 4, 5, 6, 7, 8))
+
+        # Random exact elements: isequal implies equal hashes; copies collapse in a Set.
+        for _ in 1:200
+            c = rand(-3:3, 8)
+            X = T{Q3}(c...); Y = T{Q3}(copy(c)...)
+            @test isequal(X, Y) && hash(X) == hash(Y)
+            @test length(Set([X, Y])) == 1
+        end
+    end
+    @test !isequal(CompactOkubo{Q3}(1, 0, 0, 0, 0, 0, 0, 0), SplitOkubo{Q3}(1, 0, 0, 0, 0, 0, 0, 0))
+end
+
+
 # ---------------------------------------------------------------- bits & backend
 @testset "bits types and backend" begin
     @test isbitstype(Q3)

@@ -7,6 +7,17 @@ include("CompactOkubo.jl")
 include("SplitOkubo.jl")
 include("IdentitiesCheck.jl")
 
+# Element equality treats signed zeros as equal in one or both complex entry components. 
+_hashpart(x::Float64) = iszero(x) ? 0.0 : x
+_hashentry(z::ComplexF64) = complex(_hashpart(real(z)), _hashpart(imag(z)))
+function Base.hash(x::Union{CompactOkubo{ComplexF64}, SplitOkubo{ComplexF64}}, h::UInt)
+    return hash(map(_hashentry, x.data), hash(typeof(x), h))
+end
+# isequal: signed zeros equal (like ==), NaN equal to NaN (like isequal). Matches hash.
+function Base.isequal(x::T, y::T) where {T<:Union{CompactOkubo{ComplexF64}, SplitOkubo{ComplexF64}}}
+    return isequal(map(_hashentry, x.data), map(_hashentry, y.data))
+end
+
 export AbstractRealOkubo
 export Q3
 export exact_vector
