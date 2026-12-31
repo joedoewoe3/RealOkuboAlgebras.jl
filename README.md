@@ -8,7 +8,7 @@ Over ℝ there are exactly two Okubo algebras up to isomorphism: the **compact**
 (the pseudo-octonions) and the **split** one. This package is about those two real forms.
 It deliberately does not treat the general case over ℂ or other fields.
 
-> **Current status (v0.3.0):** both real forms are implemented, as `CompactOkubo{T}` and
+> **Current status (v0.3.1):** both real forms are implemented, as `CompactOkubo{T}` and
 > `SplitOkubo{T}`. Elements are now these types rather than bare coefficient vectors,
 > so code written for v0.2.x that passed vectors to `okubo_norm` or used `multiply`
 > needs to wrap its vectors in `CompactOkubo(...)` and use `*` for the product.
